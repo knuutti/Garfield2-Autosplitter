@@ -23,3 +23,17 @@
 | A split is missed (e.g. the boss) | Press **Start** before choosing New Game, not in the middle of a run. |
 | The timer resets when you don't want it to | Untick **Reset automatically when back at the main menu**. |
 | Antivirus warns about the exe | The autosplitter simulates key presses, and it watches the keyboard only while you set a key. Allow it in your antivirus. |
+
+## AI usage
+<table>
+  <tr>
+    <td align="center" width="64">
+      <a href="https://github.com/knuutti/knuutti#ai-usage-labels"><img src="https://raw.githubusercontent.com/knuutti/knuutti/main/assets/ai-generated.png" alt="AI Generated" width="48" height="48"/></a>
+    </td>
+    <td>
+      <b>AI Generated</b>: Research for the autosplitter logic as well as the code generation done fully by AI (Claude Opus 5.5)
+    </td>
+  </tr>
+</table>
+
+See the [AI usage label definitions](https://github.com/knuutti/knuutti#ai-usage-labels) for details.
