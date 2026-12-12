@@ -255,11 +255,49 @@ static bool nap(DWORD ms) {
     return !g_stop;
 }
 
+// The game writes logfile.txt next to overlay.exe. Installed under Program Files, Windows redirects
+// that write to %LOCALAPPDATA%\VirtualStore\<same path>, so both places are checked. Only a log the
+// game has written since it started counts (an old one left in the other place would replay stale
+// lines); if both qualify, the newer wins. Returns "" when there is none yet.
+static std::vector<std::string> logCandidates(const std::string &folder) {
+    std::vector<std::string> c = { folder + "logfile.txt" };
+    char lad[MAX_PATH];
+    DWORD n = GetEnvironmentVariableA("LOCALAPPDATA", lad, MAX_PATH);
+    if (n && n < MAX_PATH && folder.size() > 3 && folder[1] == ':')
+        c.push_back(std::string(lad) + "\\VirtualStore\\" + folder.substr(3) + "logfile.txt");
+    return c;
+}
+static std::string findLog(DWORD pid, const std::string &folder) {
+    FILETIME created, x1, x2, x3;
+    ULONGLONG since = 0;
+    HANDLE ph = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (ph) {
+        if (GetProcessTimes(ph, &created, &x1, &x2, &x3))
+            since = ((ULONGLONG)created.dwHighDateTime << 32 | created.dwLowDateTime) - 2 * 10000000ULL;   // 2 s slack
+        CloseHandle(ph);
+    }
+    std::string best; ULONGLONG bestTime = 0;
+    for (auto &c : logCandidates(folder)) {
+        HANDLE f = CreateFileA(c.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                               NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (f == INVALID_HANDLE_VALUE) continue;
+        BY_HANDLE_FILE_INFORMATION fi;   // read through a handle: exact even while the game holds the file open
+        if (GetFileInformationByHandle(f, &fi)) {
+            ULONGLONG t = (ULONGLONG)fi.ftLastWriteTime.dwHighDateTime << 32 | fi.ftLastWriteTime.dwLowDateTime;
+            if (t >= since && t > bestTime) { best = c; bestTime = t; }
+        }
+        CloseHandle(f);
+    }
+    return best;
+}
+
 static void runWatcher() {
     Splitter sp;
     DWORD pid = 0;
     std::string folder;
     bool firstAttach = true;
+    DWORD waitStart = 0;    // when the game was found: the missing-log warning waits a few seconds
+    bool warned = false;    // missing-log warning already shown
 
     while (!g_stop) {
         // Find the game.
@@ -268,14 +306,29 @@ static void runWatcher() {
             else tlog("waiting for Garfield 2 (overlay.exe)...");
             pid = 0;
             while (!(pid = findGame(folder))) if (!nap(500)) return;
-            tlog("found game: %slogfile.txt", folder.c_str());
+            tlog("found game: %soverlay.exe", folder.c_str());
             if (!firstAttach && !nap(300)) return;   // let a fresh game create its new log
+            waitStart = GetTickCount(); warned = false;
         }
 
-        std::string path = folder + "logfile.txt";
-        HANDLE f = CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                               NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-        if (f == INVALID_HANDLE_VALUE) { nap(500); continue; }
+        std::string path = findLog(pid, folder);
+        HANDLE f = path.empty() ? INVALID_HANDLE_VALUE :
+            CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                        NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (f == INVALID_HANDLE_VALUE) {
+            // Say once, after a few seconds, where we looked; keep trying until the log shows up.
+            if (!warned && GetTickCount() - waitStart > 3000) {
+                warned = true;
+                tlog("CAN'T FIND THE GAME'S LOG FILE (nothing will split). Looked for a logfile.txt written since the game started in:");
+                for (auto &c : logCandidates(folder)) tlog("    %s", c.c_str());
+                tlog("Still looking. If this does not go away, check that the game writes logfile.txt and that the game "
+                     "folder is readable; running the game as administrator, or installing it outside Program Files, can help.");
+            }
+            if (!nap(500)) return;
+            continue;
+        }
+        tlog("reading %s", path.c_str());
+        warned = false;
 
         LARGE_INTEGER size; GetFileSizeEx(f, &size);
         // Attaching to a game that was already running: ignore what happened before.
