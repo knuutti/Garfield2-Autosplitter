@@ -2,7 +2,7 @@
 
 ## Setup
 
-1. Download `Garfield2Autosplitter.exe` from the [latest release](../../releases/latest) and put it in its own folder. Your settings are saved in `autosplitter.ini` next to it.
+1. Download `Garfield2Autosplitter.exe` from the [latest release](../../releases/latest) and put it in its own folder.
 2. In your timer (e.g. LiveSplit), turn on **global hotkeys** and check which keys you use for **split** and **reset**.
 3. Open the autosplitter. Click **Set** next to *Split key* and press your timer's split key. Do the same for *Reset key*.
 4. Choose the options:
