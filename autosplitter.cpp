@@ -501,8 +501,8 @@ static LRESULT CALLBACK wndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         makeCtl(h, L"STATIC", L"", SS_LEFT | SS_SUNKEN | SS_CENTERIMAGE, ID_RESETNAME, 84, 92, 140, 24);
         makeCtl(h, L"BUTTON", L"Set", BS_PUSHBUTTON | WS_TABSTOP, ID_RESETSET, 232, 91, 104, 26);
 
-        makeCtl(h, L"BUTTON", L"Reset when entering main menu during the run", BS_AUTOCHECKBOX | WS_TABSTOP, ID_AUTORESET, 12, 130, 324, 22);
-        makeCtl(h, L"BUTTON", L"No split for Tutorial 1+2", BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP, ID_COMBINE, 12, 156, 324, 36);
+        makeCtl(h, L"BUTTON", L"Reset automatically when back at the main menu", BS_AUTOCHECKBOX | WS_TABSTOP, ID_AUTORESET, 12, 130, 324, 22);
+        makeCtl(h, L"BUTTON", L"Combine the first Hall missions as one split", BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP, ID_COMBINE, 12, 156, 324, 36);
         makeCtl(h, L"EDIT", L"", ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP, ID_LOG, 12, 200, 324, 150, WS_EX_CLIENTEDGE);
 
         CheckDlgButton(h, ID_AUTORESET, g_resetOnMenu ? BST_CHECKED : BST_UNCHECKED);
