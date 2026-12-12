@@ -1,0 +1,9 @@
+# build output
+obj/
+*.exe
+
+# personal settings (key binds); the app creates this on first change
+autosplitter.ini
+
+# original WebP of the icon; res/icon.ico is the one used
+/icon
